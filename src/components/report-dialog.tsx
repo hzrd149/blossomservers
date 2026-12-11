@@ -52,7 +52,7 @@ function ReportEditor({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   // A saved report may arrive after opening. Hydrate it without replacing a draft
   // or remounting the editor when our own published event comes back from a relay.

@@ -12,6 +12,7 @@ import { MyListButton } from "@/components/my-list-button";
 import { ReviewCard } from "@/components/review-card";
 import { ReviewDialog } from "@/components/review-dialog";
 import { ServerBadges } from "@/components/server-badges";
+import { ServerActions } from "@/components/server-actions";
 import { ReportDialog } from "@/components/report-dialog";
 import { ServerReports } from "@/components/server-reports";
 import { ServerFavicon } from "@/components/server-favicon";
@@ -23,7 +24,7 @@ import UserAvatar from "@/components/user/user-avatar";
 import UserName from "@/components/user/user-name";
 import { COMMENT_KIND } from "@/const";
 import { safeNormalizeServerUrl } from "@/helpers/server";
-import { useActivePubkey } from "@/hooks/use-active-account";
+import { useActiveAccount } from "@/hooks/use-active-account";
 import { serverSummary$, ServerSummary } from "@/models/directory";
 import { serverDiscussionUpdates$ } from "@/services/discussion";
 import { eventStore } from "@/services/nostr";
@@ -105,7 +106,8 @@ function Discussion({ url }: { url: string }) {
 }
 
 function ServerPage({ url }: { url: string }) {
-  const pubkey = useActivePubkey();
+  const account = useActiveAccount();
+  const pubkey = account?.pubkey;
   const summary = use$(() => serverSummary$(url), [url]);
   const [tab, setTab] = useState<Tab>("reports");
 
@@ -154,6 +156,7 @@ function ServerPage({ url }: { url: string }) {
               </a>
             </Button>
             <MyListButton url={url} />
+            {account && <ServerActions key={account.id} account={account} url={url} />}
           </div>
         </div>
 
