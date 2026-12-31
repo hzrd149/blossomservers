@@ -1,5 +1,7 @@
 import { EventStore } from "applesauce-core";
-import { NostrEvent } from "applesauce-core/helpers";
+import { NostrEvent, npubEncode } from "applesauce-core/helpers";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { of } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,6 +10,7 @@ vi.mock("../src/services/social", () => ({ socialLists$: of([]) }));
 
 import { ServerReport } from "../src/casts/report";
 import { ServerAnnouncement } from "../src/casts/server";
+import { LegacyDescriptions } from "../src/components/legacy-descriptions";
 import { SERVER_REPORT_KIND, SERVER_ADVERTIZEMENT_KIND, SERVER_REVIEW_KIND } from "../src/const";
 import { Capability, emptyReport, reportTags } from "../src/helpers/report";
 import { buildDirectory, capabilityEvidence, directory$, matchesCapabilities } from "../src/models/directory";
@@ -35,6 +38,38 @@ function report(pubkey: string, capability: Capability, value = true, at = now):
   data.claims = [{ capability, value, assertedAt: at }];
   return new ServerReport(event(SERVER_REPORT_KIND, pubkey, reportTags(url, data), JSON.stringify(data)), eventStore);
 }
+
+describe("legacy descriptions on server cards", () => {
+  function render(...entries: [string, string][]) {
+    const announcements = entries.map(
+      ([author, content]) =>
+        new ServerAnnouncement(event(SERVER_ADVERTIZEMENT_KIND, author, [["d", url]], content), eventStore),
+    );
+    return renderToStaticMarkup(createElement(LegacyDescriptions, { announcements }));
+  }
+
+  it("omits empty and whitespace-only descriptions", () => {
+    expect(render()).toBe("");
+    expect(render([alice, "  \n "], [bob, ""])).toBe("");
+  });
+
+  it("keeps each legacy source with its own escaped text, skipping blanks", () => {
+    const html = render(["c".repeat(64), " "], [alice, "  <b>First</b>  "], [bob, "Second"]);
+    const [first, second] = html.split("</figure>");
+    expect(first).toContain("Legacy description by");
+    expect(first).toContain(npubEncode(alice).slice(0, 12));
+    expect(first).toContain("&lt;b&gt;First&lt;/b&gt;");
+    expect(second).toContain(npubEncode(bob).slice(0, 12));
+    expect(second).toContain("Second");
+    expect(html).not.toContain("more in server details");
+  });
+
+  it("bounds the preview and indicates when other descriptions are available", () => {
+    const html = render([alice, "First"], [bob, "Second"], ["c".repeat(64), "Third"]);
+    expect(html).not.toContain("Third");
+    expect(html).toContain("+1 more in server details");
+  });
+});
 
 describe("source-aware directory", () => {
   it("groups multiple authors under one URL without promoting a newest report", () => {
