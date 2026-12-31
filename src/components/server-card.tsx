@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { getServerPath } from "@/helpers/server";
 import { ServerSummary } from "@/models/directory";
 import { useActivePubkey } from "@/hooks/use-active-account";
+import { LegacyDescriptions } from "./legacy-descriptions";
 import { MyListButton } from "./my-list-button";
 import { ServerBadges } from "./server-badges";
 import { ServerFavicon } from "./server-favicon";
@@ -36,13 +37,13 @@ export const ServerCard = memo(function ServerCard({ server }: { server: ServerS
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {server.contributors.size
-          ? `${server.contributors.size} community ${server.contributors.size === 1 ? "report" : "reports"}`
-          : server.announcements.length
-            ? "Community descriptions available"
-            : "Discovered by the community"}
-      </p>
+      <LegacyDescriptions announcements={server.announcements} />
+
+      {server.contributors.size > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {server.contributors.size} community {server.contributors.size === 1 ? "report" : "reports"}
+        </p>
+      )}
 
       <ServerBadges server={server} />
 
